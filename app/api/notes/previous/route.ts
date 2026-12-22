@@ -1,9 +1,12 @@
+import { errorResponse } from "@/lib/api-error";
+import { requireUserId } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { Note } from "@/types/note";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
+    const userId = await requireUserId(request);
     const client = await clientPromise;
     const db = client.db("daily-notes");
     const collection = db.collection<Note>("notes");
@@ -15,13 +18,8 @@ export async function GET(request: NextRequest) {
     // Get date parameter if provided
     const { searchParams } = new URL(request.url);
     const dateParam = searchParams.get("date");
-    const userId = searchParams.get("userId");
 
     let matchStage = {};
-
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
 
     if (dateParam) {
       // If a specific date is provided, use it
@@ -77,10 +75,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(groupedNotes);
   } catch (error) {
-    console.error("Error fetching previous notes:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch previous notes" },
-      { status: 500 }
-    );
+    return errorResponse(error, "Failed to fetch previous notes");
   }
 }

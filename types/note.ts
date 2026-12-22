@@ -13,10 +13,10 @@ export interface Note {
 export interface NotesContextType {
   notes: Note[]
   previousNotes: PreviousNotesType[],
-  addNote: (content: string, userId: string) => Promise<void>
+  addNote: (content: string) => Promise<boolean>
   loading: boolean
   error: string | null
   userId: string
   setAuthUserId: (userId: string) => Promise<void>
-  fetchPreviousNotes: (userId: string) => Promise<PreviousNotesType[]>
+  fetchPreviousNotes: () => Promise<PreviousNotesType[]>
 }

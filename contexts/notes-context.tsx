@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Note, NotesContextType } from "@/types/note";
 import { PreviousNotesType } from "@/components/types";
+import { useApi } from "@/hooks/use-api";
 
 const NotesContext = createContext<NotesContextType | undefined>(undefined);
 
@@ -25,6 +26,7 @@ interface NotesProviderProps {
 }
 
 export function NotesProvider({ children }: NotesProviderProps) {
+  const api = useApi();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +35,11 @@ export function NotesProvider({ children }: NotesProviderProps) {
 
   const today = new Date().toISOString().split("T")[0];
 
-  const fetchNotes = async (date: string, userId: string) => {
+  const fetchNotes = async (date: string) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/notes?date=${date}&userId=${userId}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch notes");
-      }
-      const fetchedNotes = await response.json();
-      setNotes(fetchedNotes);
+      setNotes(await api<Note[]>(`/api/notes?date=${date}`));
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -50,17 +47,11 @@ export function NotesProvider({ children }: NotesProviderProps) {
     }
   };
 
-  const fetchPreviousNotes = async (
-    userId: string
-  ): Promise<PreviousNotesType[]> => {
+  const fetchPreviousNotes = async (): Promise<PreviousNotesType[]> => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/notes/previous?userId=${userId}`);
-      if (!response.ok) {
-        throw new Error(`Failed to load previous notes: ${response.status}`);
-      }
-      const prevNotes = await response.json();
+      const prevNotes = await api<PreviousNotesType[]>("/api/notes/previous");
       setPreviousNotes(prevNotes);
       return prevNotes;
     } catch (err) {
@@ -72,32 +63,18 @@ export function NotesProvider({ children }: NotesProviderProps) {
     }
   };
 
-  const addNote = async (content: string, userId: string) => {
+  const addNote = async (content: string): Promise<boolean> => {
     setError(null);
-    if (!userId || userId === "") {
-      throw new Error("User ID is blank");
-    }
     try {
-      const response = await fetch("/api/notes", {
+      const newNote = await api<Note>("/api/notes", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content,
-          date: today,
-          userId,
-        }),
+        body: JSON.stringify({ content, date: today }),
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to add note");
-      }
-
-      const newNote = await response.json();
       setNotes((prev) => [newNote, ...prev]);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
+      return false;
     }
   };
 
@@ -107,8 +84,8 @@ export function NotesProvider({ children }: NotesProviderProps) {
 
   useEffect(() => {
     if (userId) {
-      fetchNotes(today, userId);
-      fetchPreviousNotes(userId);
+      fetchNotes(today);
+      fetchPreviousNotes();
     }
   }, [today, userId]);
 

@@ -3,6 +3,7 @@
 import { NoteInput } from "@/components/note-input";
 import { NotesList } from "@/components/notes-list";
 import { PreviousNotesList } from "@/components/previous-notes";
+import { WorkHighlights } from "@/components/work-highlights";
 import { NotesProvider, useNotes } from "@/contexts/notes-context";
 import { BookOpen, Calendar, User } from "lucide-react";
 import { Protected } from "../auth/protected";
@@ -115,6 +116,7 @@ export default function Dashboard() {
           {/* Main Content */}
           <main className="max-w-2xl mx-auto">
             <NoteInput />
+            <WorkHighlights />
             <NotesList />
             <PreviousNotesList />
           </main>

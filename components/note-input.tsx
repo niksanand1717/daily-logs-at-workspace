@@ -11,13 +11,13 @@ export function NoteInput() {
   const [content, setContent] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { addNote, loading, userId } = useNotes();
+  const { addNote, loading } = useNotes();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim()) return;
 
-    await addNote(content.trim(), userId);
+    await addNote(content.trim());
     setContent("");
     setIsExpanded(false);
   };

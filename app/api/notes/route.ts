@@ -1,16 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { errorResponse } from "@/lib/api-error";
+import { requireUserId } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import type { Note } from "@/types/note";
 
 export async function GET(request: NextRequest) {
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const date = searchParams.get("date");
-    const userId = searchParams.get("userId");
+    const userId = await requireUserId(request);
+    const date = request.nextUrl.searchParams.get("date");
 
-    if (!date || !userId) {
+    if (!date) {
       return NextResponse.json(
-        { error: "Date and userId parameter is required" },
+        { error: "Date parameter is required" },
         { status: 400 }
       );
     }
@@ -20,23 +21,20 @@ export async function GET(request: NextRequest) {
     const collection = db.collection<Note>("notes");
 
     const notes = await collection
-      .find({ date, userId: userId })
+      .find({ date, userId })
       .sort({ createdAt: -1 })
       .toArray();
 
     return NextResponse.json(notes);
   } catch (error) {
-    console.error("Error fetching notes:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch notes" },
-      { status: 500 }
-    );
+    return errorResponse(error, "Failed to fetch notes");
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const { content, date, userId } = await request.json();
+    const userId = await requireUserId(request);
+    const { content, date } = await request.json();
 
     if (!content || !date) {
       return NextResponse.json(
@@ -61,10 +59,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(insertedNote);
   } catch (error) {
-    console.error("Error creating note:", error);
-    return NextResponse.json(
-      { error: "Failed to create note" },
-      { status: 500 }
-    );
+    return errorResponse(error, "Failed to create note");
   }
 }
